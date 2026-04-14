@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Kết Quả Quiz | IT-Vocab{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8" id="resultContent">
+            <!-- Will be populated by JS from sessionStorage -->
+            <div class="text-center premium-card p-5" id="resultCard">
+                <div id="resultIcon" style="font-size:4rem;margin-bottom:1rem;">🎉</div>
+                <h1 id="resultTitle" style="font-size:2rem;font-weight:900;margin-bottom:0.5rem;">Kết Quả Quiz</h1>
+                <p id="resultSubtitle" style="color:var(--text-muted);">Bạn đã hoàn thành bài quiz!</p>
+
+                <!-- Score Circle -->
+                <div style="width:140px;height:140px;border-radius:50%;background:conic-gradient(var(--primary) var(--score-deg, 0deg), var(--bg-glass) 0deg);display:flex;align-items:center;justify-content:center;margin:2rem auto;box-shadow:0 0 40px rgba(108,99,255,0.3);" id="scoreCircle">
+                    <div style="width:110px;height:110px;border-radius:50%;background:var(--bg-card);display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                        <div style="font-size:2.5rem;font-weight:900;background:var(--gradient-primary);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;" id="finalScore">0</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);">điểm</div>
+                    </div>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="row g-3 mb-4">
+                    <div class="col-4">
+                        <div style="background:rgba(86,207,178,0.1);border:1px solid rgba(86,207,178,0.3);border-radius:12px;padding:1rem;">
+                            <div style="font-size:2rem;font-weight:800;color:var(--accent-green);" id="correctCount">0</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">✓ Đúng</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div style="background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.3);border-radius:12px;padding:1rem;">
+                            <div style="font-size:2rem;font-weight:800;color:var(--accent);" id="incorrectCount">0</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">✗ Sai</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div style="background:rgba(108,99,255,0.1);border:1px solid rgba(108,99,255,0.3);border-radius:12px;padding:1rem;">
+                            <div style="font-size:2rem;font-weight:800;color:var(--primary);" id="timeTaken">0s</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">⏱ Thời gian</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex gap-3 justify-content-center flex-wrap mb-4">
+                    <button class="btn btn-secondary-custom btn-lg-custom" onclick="retakeQuiz()" id="retakeBtn">
+                        <i class="fas fa-redo"></i> Làm Lại
+                    </button>
+                    <a href="{{ url_for('topics_list') }}" class="btn btn-primary btn-lg-custom btn-glow" id="continueBtn">
+                        <i class="fas fa-arrow-right"></i> Tiếp Tục Học
+                    </a>
+                </div>
+
+                <!-- Answer Review -->
+                <div id="answerReview" style="text-align:left;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const result = Storage.get('quizResult');
+    if (!result) {
+        document.getElementById('resultTitle').textContent = 'Chưa có kết quả';
+        document.getElementById('resultSubtitle').textContent = 'Hãy làm một bài quiz trước nhé!';
+        return;
+    }
+
+    const { correct, total, score, time, questions, answers } = result;
+
+    // Score display
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('correctCount').textContent = correct;
+    document.getElementById('incorrectCount').textContent = total - correct;
+
+    const mins = Math.floor(time / 60);
+    const secs = time % 60;
+    document.getElementById('timeTaken').textContent = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+
+    // Score circle animation
+    const deg = (score / 100) * 360;
+    document.getElementById('scoreCircle').style.setProperty('--score-deg', deg + 'deg');
+    setTimeout(() => {
+        document.getElementById('scoreCircle').style.background =
+            `conic-gradient(var(--primary) ${deg}deg, var(--bg-glass) 0deg)`;
+    }, 100);
+
+    // Result message
+    let icon = '😔', title = 'Cần Cố Gắng Thêm';
+    if (score >= 90) { icon = '🏆'; title = 'Xuất Sắc!'; }
+    else if (score >= 70) { icon = '🎉'; title = 'Rất Tốt!'; }
+    else if (score >= 50) { icon = '👍'; title = 'Được Rồi!'; }
+
+    document.getElementById('resultIcon').textContent = icon;
+    document.getElementById('resultTitle').textContent = title;
+    document.getElementById('resultSubtitle').textContent = `Bạn đúng ${correct}/${total} câu (${score}%)`;
+
+    // Answer review
+    if (questions && questions.length) {
+        const reviewEl = document.getElementById('answerReview');
+        reviewEl.innerHTML = '<h6 style="font-weight:700;margin-bottom:1rem;"><i class="fas fa-list-check"></i> Chi Tiết Câu Trả Lời</h6>';
+
+        questions.forEach((q, i) => {
+            const userAns = answers[i];
+            const isCorrect = q.type === 'multiple_choice' ?
+                userAns === q.correct :
+                userAns?.toLowerCase().trim() === q.correct?.toLowerCase().trim();
+
+            reviewEl.innerHTML += `
+                <div class="mb-2 p-3"
+                     style="border-radius:10px;background:${isCorrect ? 'rgba(86,207,178,0.08)' : 'rgba(255,107,107,0.08)'};
+                            border:1px solid ${isCorrect ? 'rgba(86,207,178,0.3)' : 'rgba(255,107,107,0.3)'};">
+                    <div class="d-flex align-items-start gap-2">
+                        <span style="font-size:1rem;">${isCorrect ? '✅' : '❌'}</span>
+                        <div>
+                            <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary);">Câu ${i+1}: ${q.question}</div>
+                            ${!isCorrect ? `<div style="font-size:0.8rem;color:var(--accent);margin-top:0.25rem;">Bạn trả lời: ${userAns || 'Bỏ qua'}</div>` : ''}
+                            <div style="font-size:0.8rem;color:${isCorrect ? 'var(--accent-green)' : 'var(--text-muted)'};margin-top:0.2rem;">
+                                Đáp án đúng: <strong>${q.correct}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        });
+    }
+});
+
+function retakeQuiz() {
+    history.back();
+}
+</script>
+{% endblock %}

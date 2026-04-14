@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Danh Sách Từ Vựng | IT-Vocab{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb" style="background:none;padding:0;font-size:0.85rem;">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}" style="color:var(--text-muted);text-decoration:none;">Trang Chủ</a></li>
+            {% if topic %}<li class="breadcrumb-item"><a href="{{ url_for('topic_detail', topic_id=topic.id) }}" style="color:var(--text-muted);text-decoration:none;">{{ topic.name }}</a></li>{% endif %}
+            <li class="breadcrumb-item active" style="color:var(--text-secondary);">Từ Vựng</li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.25rem;">
+                <i class="fas fa-book-open" style="color:var(--primary);"></i>
+                {{ topic.name if topic else 'Từ Vựng' }}
+            </h1>
+            <p style="color:var(--text-muted);margin:0;font-size:0.875rem;">
+                {{ vocabulary|length }} từ vựng · Lọc và tìm kiếm theo nhu cầu
+            </p>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="d-flex gap-2">
+            {% if topic %}
+            <a href="{{ url_for('flashcard_topic', topic_id=topic.id) }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-clone"></i> Flashcard
+            </a>
+            <a href="{{ url_for('quiz_topic', topic_id=topic.id) }}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-brain"></i> Quiz
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+        <div class="search-bar" style="flex-grow:1;max-width:360px;">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="form-control-custom" id="vocabSearch"
+                   placeholder="Tìm từ vựng..." value="{{ search or '' }}"
+                   oninput="filterVocab(this.value, activeFilter)">
+        </div>
+        <div class="filter-tabs" id="vocabFilter">
+            <button class="filter-tab {{ 'active' if filter_mode == 'all' or not filter_mode else '' }}" data-filter="all" onclick="setFilter('all')">Tất Cả</button>
+            <button class="filter-tab {{ 'active' if filter_mode == 'learned' else '' }}" data-filter="learned" onclick="setFilter('learned')">Đã Học</button>
+            <button class="filter-tab {{ 'active' if filter_mode == 'difficult' else '' }}" data-filter="difficult" onclick="setFilter('difficult')">Từ Khó</button>
+        </div>
+        <!-- Difficulty Filter -->
+        <div class="filter-tabs">
+            <button class="filter-tab active" data-diff="all" onclick="setDiffFilter('all')">Tất Cả</button>
+            <button class="filter-tab" data-diff="easy" onclick="setDiffFilter('easy')">Dễ</button>
+            <button class="filter-tab" data-diff="medium" onclick="setDiffFilter('medium')">Trung Bình</button>
+            <button class="filter-tab" data-diff="hard" onclick="setDiffFilter('hard')">Khó</button>
+        </div>
+    </div>
+
+    <!-- Vocabulary Grid -->
+    <div class="row g-3" id="vocabularyList">
+        {% if vocabulary %}
+            {% for word in vocabulary %}
+            <div class="col-md-6 col-lg-4 vocab-grid-item"
+                 data-word="{{ word.word.lower() }}"
+                 data-meaning="{{ word.meaning_vi.lower() }}"
+                 data-difficulty="{{ word.difficulty }}"
+                 id="word{{ word.id }}">
+                <div class="vocab-item h-100" style="padding:1.25rem;">
+                    <div class="d-flex align-items-start justify-content-between mb-2">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                <span class="vocab-word">{{ word.word }}</span>
+                                <span class="badge-difficulty badge-{{ word.difficulty }}">{{ word.difficulty }}</span>
+                                <span class="chip" style="font-size:0.65rem;color:var(--text-muted);">{{ word.word_type }}</span>
+                            </div>
+                            <div style="font-family:'Fira Code';color:var(--secondary);font-size:0.78rem;margin-bottom:0.4rem;">{{ word.pronunciation }}</div>
+                        </div>
+                        <div class="vocab-actions ms-2">
+                            <button class="btn-action audio" onclick="speakWord('{{ word.word }}')" title="Phát âm">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                            <button class="btn-action bookmark" id="bookmark{{ word.id }}"
+                                    onclick="toggleDifficult({{ word.id }}, this)" title="Đánh dấu khó">
+                                <i class="fas fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="vocab-meaning mb-2">🇻🇳 {{ word.meaning_vi }}</div>
+
+                    {% if word.meaning_en %}
+                    <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;line-height:1.5;">{{ word.meaning_en }}</div>
+                    {% endif %}
+
+                    {% if word.examples %}
+                    <details style="margin-top:0.5rem;">
+                        <summary style="font-size:0.78rem;color:var(--primary);cursor:pointer;list-style:none;display:flex;align-items:center;gap:0.3rem;">
+                            <i class="fas fa-chevron-right" style="font-size:0.65rem;transition:0.2s;"></i>
+                            Xem ví dụ
+                        </summary>
+                        <div class="mt-2 p-2" style="background:var(--bg-glass);border-radius:8px;">
+                            <div style="font-size:0.8rem;font-style:italic;color:var(--text-secondary);">
+                                "{{ word.examples[0].sentence_en }}"
+                            </div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">
+                                → {{ word.examples[0].sentence_vi }}
+                            </div>
+                        </div>
+                    </details>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <!-- Demo items -->
+            {% for word_data in [
+                {'word': 'Algorithm', 'pronunciation': '/ˈæl.ɡə.rɪ.ðəm/', 'word_type': 'noun', 'meaning_vi': 'Thuật toán', 'difficulty': 'easy', 'id': 1},
+                {'word': 'Variable', 'pronunciation': '/ˈveər.i.ə.bəl/', 'word_type': 'noun', 'meaning_vi': 'Biến', 'difficulty': 'easy', 'id': 2},
+                {'word': 'Encapsulation', 'pronunciation': '/ɪnˌkæp.sjʊˈleɪ.ʃən/', 'word_type': 'noun', 'meaning_vi': 'Đóng gói', 'difficulty': 'hard', 'id': 9},
+            ] %}
+            <div class="col-md-6 col-lg-4 vocab-grid-item" data-difficulty="{{ word_data.difficulty }}">
+                <div class="vocab-item h-100" style="padding:1.25rem;">
+                    <div class="d-flex align-items-start justify-content-between mb-2">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="vocab-word">{{ word_data.word }}</span>
+                                <span class="badge-difficulty badge-{{ word_data.difficulty }}">{{ word_data.difficulty }}</span>
+                            </div>
+                            <div style="font-family:'Fira Code';color:var(--secondary);font-size:0.78rem;">{{ word_data.pronunciation }}</div>
+                        </div>
+                        <div class="vocab-actions">
+                            <button class="btn-action audio" onclick="speakWord('{{ word_data.word }}')"><i class="fas fa-volume-up"></i></button>
+                            <button class="btn-action bookmark"><i class="fas fa-bookmark"></i></button>
+                        </div>
+                    </div>
+                    <div class="vocab-meaning">🇻🇳 {{ word_data.meaning_vi }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <div id="noResults" style="display:none;" class="empty-state py-5">
+        <i class="fas fa-search empty-state-icon"></i>
+        <h4>Không tìm thấy từ nào</h4>
+        <p>Thử từ khóa tìm kiếm khác</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let activeFilter = 'all';
+let activeDiff = 'all';
+
+function filterVocab(search, filter) {
+    const items = document.querySelectorAll('.vocab-grid-item');
+    let visible = 0;
+
+    items.forEach(item => {
+        const wordMatch = !search || item.dataset.word?.includes(search.toLowerCase()) || item.dataset.meaning?.includes(search.toLowerCase());
+        const diffMatch = activeDiff === 'all' || item.dataset.difficulty === activeDiff;
+
+        if (wordMatch && diffMatch) {
+            item.style.display = '';
+            visible++;
+        } else {
+            item.style.display = 'none';
+        }
+    });
+
+    document.getElementById('noResults').style.display = visible === 0 ? 'block' : 'none';
+}
+
+function setFilter(filter) {
+    activeFilter = filter;
+    document.querySelectorAll('#vocabFilter .filter-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`[data-filter="${filter}"]`)?.classList.add('active');
+    filterVocab(document.getElementById('vocabSearch').value, filter);
+}
+
+function setDiffFilter(diff) {
+    activeDiff = diff;
+    document.querySelectorAll('[data-diff]').forEach(t => t.classList.remove('active'));
+    document.querySelector(`[data-diff="${diff}"]`)?.classList.add('active');
+    filterVocab(document.getElementById('vocabSearch').value, activeFilter);
+}
+
+async function toggleDifficult(id, btn) {
+    btn.classList.toggle('active');
+    await API.post('/api/vocabulary/difficult', { vocabulary_id: id });
+    showToast(btn.classList.contains('active') ? '🔖 Đã thêm vào từ khó' : 'Đã bỏ đánh dấu', 'info', 1500);
+}
+</script>
+{% endblock %}

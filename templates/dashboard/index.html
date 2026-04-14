@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | IT-Vocab{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="dashboard-header" data-aos="fade-up">
+        <div class="row align-items-center gy-3">
+            <div class="col-md-8">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width:56px;height:56px;background:var(--gradient-primary);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:white;box-shadow:var(--shadow-glow);">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div>
+                        <div style="font-size:0.8rem;color:var(--text-muted);">Chào mừng trở lại 👋</div>
+                        <h1 class="greeting-text">{{ session.get('full_name', session.get('username', 'Học Viên')) }}</h1>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="streak-display justify-content-md-end">
+                    <span class="streak-fire">🔥</span>
+                    <span id="streakNumber">{{ streak | default(0) }}</span>
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:400;">ngày liên tiếp</span>
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">
+                    Kỷ lục: {{ longest_streak | default(0) }} ngày
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="0">
+            <div class="stat-card">
+                <div style="font-size:1.75rem;margin-bottom:0.5rem;">📚</div>
+                <div class="stat-number" id="totalLearnedStat">{{ total_learned | default(0) }}</div>
+                <div class="stat-label">Từ Đã Học</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+            <div class="stat-card">
+                <div style="font-size:1.75rem;margin-bottom:0.5rem;">🎯</div>
+                <div class="stat-number" id="quizDoneStat">{{ quiz_done | default(0) }}</div>
+                <div class="stat-label">Quiz Đã Làm</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
+            <div class="stat-card">
+                <div style="font-size:1.75rem;margin-bottom:0.5rem;">⭐</div>
+                <div class="stat-number" id="avgScoreStat">{{ avg_score | default(0) }}%</div>
+                <div class="stat-label">Điểm Trung Bình</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
+            <div class="stat-card">
+                <div style="font-size:1.75rem;margin-bottom:0.5rem;">🏆</div>
+                <div class="stat-number" id="topicsDoneStat">{{ topics_done | default(0) }}</div>
+                <div class="stat-label">Chủ Đề Hoàn Thành</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column -->
+        <div class="col-lg-8">
+
+            <!-- Daily Target -->
+            <div class="daily-target-card mb-4" data-aos="fade-up">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 style="font-weight:700;margin-bottom:0.25rem;">
+                            <i class="fas fa-bullseye" style="color:var(--accent-orange);"></i>
+                            Mục Tiêu Hôm Nay
+                        </h5>
+                        <div style="font-size:0.85rem;color:var(--text-muted);">
+                            {{ today_learned | default(0) }}/{{ daily_goal | default(10) }} từ đã học
+                        </div>
+                    </div>
+                    <div style="font-size:1.5rem;font-weight:800;color:var(--accent-orange);">
+                        {{ ((today_learned | default(0)) / (daily_goal | default(10)) * 100) | round(0) | int }}%
+                    </div>
+                </div>
+                <div class="progress-custom thick mb-2">
+                    <div class="progress-bar" id="dailyTarget"
+                         style="width:{{ ((today_learned | default(0)) / (daily_goal | default(10)) * 100) | round(1) }}%;background:linear-gradient(90deg,var(--accent-orange),var(--accent));"></div>
+                </div>
+                <div class="d-flex justify-content-between" style="font-size:0.75rem;color:var(--text-muted);">
+                    <span>0</span>
+                    <span>{{ daily_goal | default(10) }} từ</span>
+                </div>
+            </div>
+
+            <!-- Weekly Activity Chart -->
+            <div class="chart-card mb-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="chart-card-header">
+                    <h5 class="chart-card-title">
+                        <i class="fas fa-chart-bar" style="color:var(--primary);"></i>
+                        Hoạt Động 7 Ngày Qua
+                    </h5>
+                    <div class="chip primary">Tuần này</div>
+                </div>
+                <canvas id="weeklyChart" height="220"></canvas>
+            </div>
+
+            <!-- Recent Topics -->
+            <div class="premium-card p-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 style="font-weight:700;margin:0;">
+                        <i class="fas fa-history" style="color:var(--secondary);"></i>
+                        Đang Học
+                    </h5>
+                    <a href="{{ url_for('topics_list') }}" style="font-size:0.85rem;color:var(--primary);text-decoration:none;">
+                        Xem tất cả
+                    </a>
+                </div>
+
+                {% if recent_topics %}
+                    {% for topic in recent_topics %}
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div style="width:40px;height:40px;border-radius:10px;background:{{ topic.color }}22;display:flex;align-items:center;justify-content:center;color:{{ topic.color }};flex-shrink:0;">
+                            <i class="{{ topic.icon }}"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div style="font-size:0.875rem;font-weight:600;">{{ topic.name }}</div>
+                            <div class="progress-custom" style="height:4px;margin-top:0.3rem;">
+                                <div class="progress-bar" style="width:{{ topic.progress }}%;background:{{ topic.color }};"></div>
+                            </div>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--text-muted);">{{ topic.progress }}%</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <!-- Demo data -->
+                    {% for name, icon, color, pct in [('Programming', 'fas fa-code', '#6C63FF', 65), ('Database', 'fas fa-database', '#3ECFCF', 30), ('AI & ML', 'fas fa-brain', '#A8E063', 15)] %}
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div style="width:40px;height:40px;border-radius:10px;background:{{ color }}22;display:flex;align-items:center;justify-content:center;color:{{ color }};flex-shrink:0;">
+                            <i class="{{ icon }}"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div style="font-size:0.875rem;font-weight:600;">{{ name }}</div>
+                            <div class="progress-custom" style="height:4px;margin-top:0.3rem;">
+                                <div class="progress-bar" style="width:{{ pct }}%;background:{{ color }};"></div>
+                            </div>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--text-muted);">{{ pct }}%</div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-lg-4">
+            <!-- Word of Day -->
+            <div class="word-of-day-card mb-3" data-aos="fade-up">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span style="font-size:1.2rem;">☀️</span>
+                    <div>
+                        <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);font-weight:600;">Từ Ngày Hôm Nay</div>
+                    </div>
+                </div>
+                {% if word_of_day %}
+                <h3 style="font-size:1.75rem;font-weight:900;margin-bottom:0.25rem;">{{ word_of_day.word }}</h3>
+                <div style="color:var(--secondary);font-family:'Fira Code';font-size:0.85rem;margin-bottom:0.5rem;">{{ word_of_day.pronunciation }}</div>
+                <div style="font-weight:600;color:var(--text-primary);">{{ word_of_day.meaning_vi }}</div>
+                {% else %}
+                <h3 style="font-size:1.75rem;font-weight:900;margin-bottom:0.25rem;">Algorithm</h3>
+                <div style="color:var(--secondary);font-family:'Fira Code';font-size:0.85rem;margin-bottom:0.5rem;">/ˈæl.ɡə.rɪ.ðəm/</div>
+                <div style="font-weight:600;color:var(--text-primary);">Thuật toán</div>
+                {% endif %}
+                <button class="btn btn-secondary-custom btn-sm mt-2" onclick="speakWord('{{ word_of_day.word if word_of_day else "Algorithm" }}')">
+                    <i class="fas fa-volume-up"></i> Nghe
+                </button>
+            </div>
+
+            <!-- AI Recommendation -->
+            <div class="premium-card p-3 mb-3" style="border-color:rgba(86,207,178,0.35);" data-aos="fade-up" data-aos-delay="100">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div style="width:36px;height:36px;background:rgba(86,207,178,0.2);border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                        <i class="fas fa-robot" style="color:var(--accent-green);"></i>
+                    </div>
+                    <h6 style="font-weight:700;margin:0;font-size:0.9rem;">AI Gợi Ý</h6>
+                </div>
+                <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.75rem;">
+                    {% if ai_recommendation %}
+                        {{ ai_recommendation.message }}
+                    {% else %}
+                        Bạn nên ôn lại chủ đề <strong style="color:var(--text-primary);">Programming</strong> vì điểm quiz còn thấp (45%). Hãy học thêm 10 từ hôm nay!
+                    {% endif %}
+                </p>
+                <a href="{{ url_for('topics_list') }}" class="btn btn-sm" style="background:rgba(86,207,178,0.15);border:1px solid rgba(86,207,178,0.3);color:var(--accent-green);border-radius:8px;padding:0.35rem 0.85rem;font-size:0.8rem;">
+                    <i class="fas fa-arrow-right"></i> Ôn Luyện Ngay
+                </a>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="premium-card p-3" data-aos="fade-up" data-aos-delay="200">
+                <h6 style="font-weight:700;margin-bottom:0.75rem;font-size:0.9rem;">
+                    <i class="fas fa-bolt" style="color:var(--accent-orange);"></i> Truy Cập Nhanh
+                </h6>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{{ url_for('flashcard_home') }}" class="d-flex align-items-center gap-2 p-2 rounded" style="text-decoration:none;color:var(--text-secondary);background:var(--bg-glass);transition:var(--transition);" id="quickFlashcard">
+                        <i class="fas fa-clone" style="color:var(--primary);width:16px;text-align:center;"></i>
+                        <span style="font-size:0.875rem;">Học Flashcard</span>
+                        <i class="fas fa-chevron-right ms-auto" style="font-size:0.7rem;"></i>
+                    </a>
+                    <a href="{{ url_for('quiz_home') }}" class="d-flex align-items-center gap-2 p-2 rounded" style="text-decoration:none;color:var(--text-secondary);background:var(--bg-glass);transition:var(--transition);" id="quickQuiz">
+                        <i class="fas fa-brain" style="color:var(--secondary);width:16px;text-align:center;"></i>
+                        <span style="font-size:0.875rem;">Làm Quiz</span>
+                        <i class="fas fa-chevron-right ms-auto" style="font-size:0.7rem;"></i>
+                    </a>
+                    <a href="{{ url_for('statistics') }}" class="d-flex align-items-center gap-2 p-2 rounded" style="text-decoration:none;color:var(--text-secondary);background:var(--bg-glass);transition:var(--transition);" id="quickStats">
+                        <i class="fas fa-chart-line" style="color:var(--accent-green);width:16px;text-align:center;"></i>
+                        <span style="font-size:0.875rem;">Thống Kê</span>
+                        <i class="fas fa-chevron-right ms-auto" style="font-size:0.7rem;"></i>
+                    </a>
+                    <a href="{{ url_for('grammar') }}" class="d-flex align-items-center gap-2 p-2 rounded" style="text-decoration:none;color:var(--text-secondary);background:var(--bg-glass);transition:var(--transition);" id="quickGrammar">
+                        <i class="fas fa-spell-check" style="color:var(--accent-orange);width:16px;text-align:center;"></i>
+                        <span style="font-size:0.875rem;">Ngữ Pháp</span>
+                        <i class="fas fa-chevron-right ms-auto" style="font-size:0.7rem;"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Weekly Activity Chart
+const ctx = document.getElementById('weeklyChart');
+if (ctx) {
+    const weeklyData = {{ weekly_data | tojson if weekly_data else '[3, 7, 5, 9, 6, 4, 8]' }};
+    const labels = {{ week_labels | tojson if week_labels else '["T2", "T3", "T4", "T5", "T6", "T7", "CN"]' }};
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Từ đã học',
+                data: weeklyData,
+                backgroundColor: 'rgba(108, 99, 255, 0.3)',
+                borderColor: 'rgba(108, 99, 255, 0.8)',
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(18,18,42,0.9)',
+                    borderColor: 'rgba(108,99,255,0.4)',
+                    borderWidth: 1,
+                    titleColor: '#EAEAFF',
+                    bodyColor: '#9090B8',
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { color: '#5A5A80', font: { size: 11 } }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#5A5A80', font: { size: 11 } }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

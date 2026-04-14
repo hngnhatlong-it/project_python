@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Flashcard - {{ topic.name if topic else 'Học Từ Vựng' }} | IT-Vocab{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb" style="background:none;padding:0;font-size:0.85rem;">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}" style="color:var(--text-muted);text-decoration:none;">Trang Chủ</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('topics_list') }}" style="color:var(--text-muted);text-decoration:none;">Chủ Đề</a></li>
+            {% if topic %}
+            <li class="breadcrumb-item"><a href="{{ url_for('topic_detail', topic_id=topic.id) }}" style="color:var(--text-muted);text-decoration:none;">{{ topic.name }}</a></li>
+            {% endif %}
+            <li class="breadcrumb-item active" style="color:var(--text-secondary);">Flashcard</li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:0.25rem;">
+                <i class="fas fa-clone" style="color:var(--primary);"></i>
+                Flashcard: {{ topic.name if topic else 'Tất Cả' }}
+            </h1>
+            <p style="color:var(--text-muted);margin:0;font-size:0.875rem;">
+                Lật thẻ để xem nghĩa - đánh dấu từ đã nhớ hoặc còn khó
+            </p>
+        </div>
+
+        <!-- Filter Mode -->
+        <div class="filter-tabs" id="flashcardMode">
+            <button class="filter-tab active" data-mode="all" id="modeAll">Tất Cả</button>
+            <button class="filter-tab" data-mode="unlearned" id="modeUnlearned">Chưa Học</button>
+            <button class="filter-tab" data-mode="difficult" id="modeDifficult">Từ Khó</button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Flashcard Main -->
+        <div class="col-lg-8">
+            <!-- Progress Bar -->
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <span style="font-size:0.85rem;color:var(--text-muted);">
+                    Thẻ <span id="currentCard">1</span> / <span id="totalCards">{{ vocabulary|length if vocabulary else 15 }}</span>
+                </span>
+                <div class="d-flex gap-2 align-items-center">
+                    <span style="font-size:0.8rem;color:var(--accent-green);">
+                        <i class="fas fa-check-circle"></i> <span id="knownCount">0</span> đã nhớ
+                    </span>
+                    <span style="font-size:0.8rem;color:var(--accent);">
+                        <i class="fas fa-times-circle"></i> <span id="unknownCount">0</span> chưa nhớ
+                    </span>
+                </div>
+            </div>
+            <div class="progress-custom mb-4" style="height:6px;">
+                <div class="progress-bar" id="flashcardProgress" style="width:{{ (1 / (vocabulary|length if vocabulary else 15) * 100)|round(1) }}%;"></div>
+            </div>
+
+            <!-- The Flashcard -->
+            <div class="flashcard-container" id="flashcardWrapper">
+                <div class="flashcard" id="flashcard" onclick="flipCard()">
+                    <!-- Front Face -->
+                    <div class="flashcard-front">
+                        <div class="flip-hint">
+                            <i class="fas fa-sync-alt"></i> Click để lật
+                        </div>
+
+                        <div id="wordType" class="flashcard-type mb-3">noun</div>
+                        <div id="frontWord" class="flashcard-word">Algorithm</div>
+                        <div id="frontPronunciation" class="flashcard-pronunciation">/ˈæl.ɡə.rɪ.ðəm/</div>
+
+                        <button class="btn btn-action audio mt-3" id="audioBtn" onclick="speakCurrent(event)" title="Nghe phát âm">
+                            <i class="fas fa-volume-up"></i>
+                        </button>
+
+                        <div class="mt-3" style="font-size:0.75rem;color:var(--text-muted);">
+                            <i class="fas fa-eye-slash"></i> Thử nhớ nghĩa trước khi lật thẻ
+                        </div>
+                    </div>
+
+                    <!-- Back Face -->
+                    <div class="flashcard-back">
+                        <div class="flip-hint">
+                            <i class="fas fa-sync-alt"></i> Click để lật lại
+                        </div>
+
+                        <div id="backWord" class="flashcard-word" style="font-size:1.75rem;color:var(--primary);">Algorithm</div>
+                        <div id="backMeaning" class="flashcard-meaning">Thuật toán</div>
+
+                        <div class="divider" style="width:60%;margin:0.75rem auto;"></div>
+
+                        <div id="backDefinition" class="flashcard-example mb-2">
+                            A step-by-step procedure for solving a problem or accomplishing a task
+                        </div>
+
+                        <div id="exampleArea" class="mt-2 p-2" style="background:rgba(0,0,0,0.2);border-radius:8px;max-width:90%;">
+                            <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:0.2rem;">Ví dụ:</div>
+                            <div id="backExample" style="font-size:0.8rem;font-style:italic;color:var(--text-secondary);">
+                                "The sorting <span style='color:var(--primary);font-weight:600;'>algorithm</span> arranges data efficiently."
+                            </div>
+                            <div id="backExampleVI" style="font-size:0.75rem;color:var(--text-muted);margin-top:0.2rem;">
+                                → Thuật toán sắp xếp sắp xếp dữ liệu hiệu quả.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
+                <button class="btn btn-secondary-custom" id="prevBtn" onclick="prevCard()" disabled>
+                    <i class="fas fa-chevron-left"></i> Trước
+                </button>
+                <button class="btn" onclick="markUnknown()"
+                        style="background:rgba(255,107,107,0.15);border:1px solid rgba(255,107,107,0.4);color:var(--accent);padding:0.6rem 1.5rem;border-radius:10px;font-weight:600;transition:var(--transition);" id="unknownBtn">
+                    <i class="fas fa-times"></i> Chưa Nhớ
+                </button>
+                <button class="btn" onclick="markKnown()"
+                        style="background:rgba(86,207,178,0.15);border:1px solid rgba(86,207,178,0.4);color:var(--accent-green);padding:0.6rem 1.5rem;border-radius:10px;font-weight:600;transition:var(--transition);" id="knownBtn">
+                    <i class="fas fa-check"></i> Đã Nhớ
+                </button>
+                <button class="btn btn-primary" id="nextBtn" onclick="nextCard()">
+                    Tiếp <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Keyboard hints -->
+            <div class="text-center mt-3">
+                <small style="color:var(--text-muted);">
+                    <kbd style="background:var(--bg-glass);border:1px solid var(--border-light);padding:0.1rem 0.4rem;border-radius:4px;font-size:0.7rem;">←</kbd> Trước &nbsp;
+                    <kbd style="background:var(--bg-glass);border:1px solid var(--border-light);padding:0.1rem 0.4rem;border-radius:4px;font-size:0.7rem;">Space</kbd> Lật &nbsp;
+                    <kbd style="background:var(--bg-glass);border:1px solid var(--border-light);padding:0.1rem 0.4rem;border-radius:4px;font-size:0.7rem;">→</kbd> Tiếp
+                </small>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Session Stats -->
+            <div class="premium-card p-3 mb-3">
+                <h6 style="font-weight:700;margin-bottom:1rem;font-size:0.9rem;">
+                    <i class="fas fa-chart-pie" style="color:var(--primary);"></i> Tiến Độ Phiên Học
+                </h6>
+                <div class="row g-2 text-center">
+                    <div class="col-4">
+                        <div style="font-size:1.5rem;font-weight:800;color:var(--primary);" id="statTotal">0</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);">Đã Xem</div>
+                    </div>
+                    <div class="col-4">
+                        <div style="font-size:1.5rem;font-weight:800;color:var(--accent-green);" id="statKnown">0</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);">Đã Nhớ</div>
+                    </div>
+                    <div class="col-4">
+                        <div style="font-size:1.5rem;font-weight:800;color:var(--accent);" id="statUnknown">0</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);">Cần Ôn</div>
+                    </div>
+                </div>
+                <div class="progress-custom mt-3" style="height:8px;">
+                    <div class="progress-bar" id="sessionProgress" style="width:0%;background:linear-gradient(90deg,var(--accent-green),var(--primary));"></div>
+                </div>
+            </div>
+
+            <!-- Bookmark / Difficult List -->
+            <div class="premium-card p-3 mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h6 style="font-weight:700;margin:0;font-size:0.9rem;">
+                        <i class="fas fa-bookmark" style="color:var(--accent);"></i> Từ Khó Của Bạn
+                    </h6>
+                    <span class="chip red" id="difficultCount">0</span>
+                </div>
+                <div id="difficultList">
+                    <div class="empty-state" style="padding:1.5rem;">
+                        <i class="fas fa-bookmark" style="font-size:1.5rem;color:var(--text-muted);opacity:0.4;"></i>
+                        <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem;margin-bottom:0;">Chưa có từ nào</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="premium-card p-3">
+                <h6 style="font-weight:700;margin-bottom:0.75rem;font-size:0.9rem;">
+                    <i class="fas fa-bolt" style="color:var(--accent-orange);"></i> Thao Tác Nhanh
+                </h6>
+                <div class="d-flex flex-column gap-2">
+                    <button class="btn btn-secondary-custom btn-sm text-start" onclick="shuffleCards()" id="shuffleBtn">
+                        <i class="fas fa-random me-2"></i> Xáo Ngẫu Nhiên
+                    </button>
+                    <button class="btn btn-secondary-custom btn-sm text-start" onclick="restartSession()" id="restartBtn">
+                        <i class="fas fa-redo me-2"></i> Làm Lại Từ Đầu
+                    </button>
+                    {% if topic %}
+                    <a href="{{ url_for('quiz_topic', topic_id=topic.id) }}" class="btn btn-primary btn-sm" id="goToQuizBtn">
+                        <i class="fas fa-brain me-2"></i> Làm Quiz Ngay
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Completion Modal -->
+<div class="modal fade" id="completionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--border-radius-lg);">
+            <div class="modal-body text-center p-4">
+                <div style="font-size:3rem;margin-bottom:1rem;">🎉</div>
+                <h3 style="font-weight:800;margin-bottom:0.5rem;">Hoàn Thành!</h3>
+                <p style="color:var(--text-muted);margin-bottom:1.5rem;">Bạn đã xem hết tất cả các thẻ!</p>
+                <div class="row g-2 mb-3 text-center">
+                    <div class="col-6">
+                        <div style="background:rgba(86,207,178,0.1);border:1px solid rgba(86,207,178,0.3);border-radius:12px;padding:1rem;">
+                            <div style="font-size:2rem;font-weight:800;color:var(--accent-green);" id="finalKnown">0</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">Đã Nhớ</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div style="background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.3);border-radius:12px;padding:1rem;">
+                            <div style="font-size:2rem;font-weight:800;color:var(--accent);" id="finalUnknown">0</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">Cần Ôn</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button class="btn btn-secondary-custom" onclick="restartSession()">
+                        <i class="fas fa-redo"></i> Học Lại
+                    </button>
+                    {% if topic %}
+                    <a href="{{ url_for('quiz_topic', topic_id=topic.id) }}" class="btn btn-primary btn-glow">
+                        <i class="fas fa-brain"></i> Làm Quiz
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/flashcard.js') }}"></script>
+<script>
+// Vocabulary data from Flask
+const vocabularyData = {{ vocabulary_json | safe if vocabulary_json else '[]' }};
+
+// Demo data if no backend
+const demoData = [
+    { word: "Algorithm", pronunciation: "/ˈæl.ɡə.rɪ.ðəm/", wordType: "noun", meaningVI: "Thuật toán", meaningEN: "A step-by-step procedure for solving a problem", exampleEN: "The sorting algorithm runs in O(n log n) time.", exampleVI: "Thuật toán sắp xếp chạy với độ phức tạp O(n log n).", id: 1 },
+    { word: "Variable", pronunciation: "/ˈveər.i.ə.bəl/", wordType: "noun", meaningVI: "Biến", meaningEN: "A named storage location that holds a value", exampleEN: "Declare a variable to store the user input.", exampleVI: "Khai báo một biến để lưu trữ đầu vào của người dùng.", id: 2 },
+    { word: "Function", pronunciation: "/ˈfʌŋk.ʃən/", wordType: "noun", meaningVI: "Hàm", meaningEN: "A reusable block of code that performs a specific task", exampleEN: "This function returns the sum of two numbers.", exampleVI: "Hàm này trả về tổng của hai số.", id: 3 },
+    { word: "Recursion", pronunciation: "/rɪˈkɜː.ʒən/", wordType: "noun", meaningVI: "Đệ quy", meaningEN: "A technique where a function calls itself", exampleEN: "Recursion can cause stack overflow if not handled correctly.", exampleVI: "Đệ quy có thể gây tràn ngăn xếp nếu không được xử lý đúng.", id: 4 },
+    { word: "Encapsulation", pronunciation: "/ɪnˌkæp.sjʊˈleɪ.ʃən/", wordType: "noun", meaningVI: "Đóng gói", meaningEN: "Bundling data and methods within a single unit", exampleEN: "Encapsulation hides the internal state of an object.", exampleVI: "Đóng gói che giấu trạng thái nội bộ của đối tượng.", id: 5 },
+    { word: "Polymorphism", pronunciation: "/ˌpɒl.iˈmɔː.fɪ.zəm/", wordType: "noun", meaningVI: "Đa hình", meaningEN: "The ability of objects to take on many forms", exampleEN: "Polymorphism allows methods to behave differently.", exampleVI: "Đa hình cho phép các phương thức hoạt động khác nhau.", id: 6 },
+    { word: "Debugging", pronunciation: "/diːˈbʌɡ.ɪŋ/", wordType: "verb", meaningVI: "Gỡ lỗi", meaningEN: "The process of finding and fixing errors in code", exampleEN: "He spent hours debugging the authentication module.", exampleVI: "Anh ấy dành nhiều giờ gỡ lỗi module xác thực.", id: 7 },
+    { word: "Compile", pronunciation: "/kəmˈpaɪl/", wordType: "verb", meaningVI: "Biên dịch", meaningEN: "To translate source code into machine code", exampleEN: "Compile the code before running the program.", exampleVI: "Biên dịch code trước khi chạy chương trình.", id: 8 },
+    { word: "Inheritance", pronunciation: "/ɪnˈher.ɪ.tənts/", wordType: "noun", meaningVI: "Kế thừa", meaningEN: "A class that inherits from another class", exampleEN: "Inheritance promotes code reusability.", exampleVI: "Kế thừa thúc đẩy tái sử dụng code.", id: 9 },
+    { word: "Abstraction", pronunciation: "/æbˈstræk.ʃən/", wordType: "noun", meaningVI: "Trừu tượng hóa", meaningEN: "Hiding complex details and showing essentials", exampleEN: "Abstraction simplifies complex systems.", exampleVI: "Trừu tượng hóa đơn giản hóa các hệ thống phức tạp.", id: 10 },
+];
+
+const cards = vocabularyData.length > 0 ? vocabularyData : demoData;
+initFlashcard(cards);
+</script>
+{% endblock %}

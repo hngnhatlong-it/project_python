@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Chủ Đề Từ Vựng IT | IT-Vocab{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Header -->
+    <div class="section-header text-start mb-4" data-aos="fade-up">
+        <div class="section-label mb-2">
+            <i class="fas fa-layer-group"></i> Khám Phá
+        </div>
+        <h1 class="section-title" style="text-align:left;">Tất Cả Chủ Đề</h1>
+        <p class="section-subtitle" style="text-align:left;margin:0;">Chọn chủ đề để bắt đầu học từ vựng IT chuyên ngành</p>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="d-flex flex-wrap gap-3 align-items-center mb-4" data-aos="fade-up" data-aos-delay="100">
+        <div class="search-bar flex-grow-1" style="max-width:360px;">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="form-control-custom" id="topicSearch" placeholder="Tìm kiếm chủ đề...">
+        </div>
+        <div class="d-flex gap-2 ms-auto">
+            <button class="btn btn-secondary-custom btn-sm" id="viewGrid" title="Dạng lưới">
+                <i class="fas fa-th"></i>
+            </button>
+            <button class="btn btn-secondary-custom btn-sm" id="viewList" title="Dạng danh sách">
+                <i class="fas fa-list"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Topics Grid -->
+    <div class="row g-3" id="topicsGrid">
+        {% if topics %}
+            {% for topic in topics %}
+            <div class="col-md-6 col-lg-4 topic-item" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 50 }}">
+                <a href="{{ url_for('topic_detail', topic_id=topic.id) }}"
+                   class="topic-card h-100"
+                   style="--topic-color:{{ topic.color }};"
+                   id="topicCard{{ topic.id }}">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="topic-icon flex-shrink-0" style="background:{{ topic.color }}22;color:{{ topic.color }};">
+                            <i class="{{ topic.icon }}"></i>
+                        </div>
+                        <div class="flex-grow-1 min-width-0">
+                            <h5 style="font-weight:700;margin-bottom:0.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ topic.name }}</h5>
+                            <div style="color:var(--text-muted);font-size:0.78rem;margin-bottom:0.5rem;">{{ topic.name_vi }}</div>
+                            <p style="color:var(--text-secondary);font-size:0.8rem;line-height:1.5;margin-bottom:0.75rem;
+                                display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+                                {{ topic.description_vi or topic.description }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between mt-2 pt-2" style="border-top:1px solid var(--border-light);">
+                        <div class="topic-stats">
+                            <span class="topic-stat">
+                                <i class="fas fa-book-open" style="color:{{ topic.color }};"></i>
+                                {{ topic.word_count | default(0) }} từ
+                            </span>
+                            <span class="topic-stat">
+                                <i class="fas fa-question-circle" style="color:{{ topic.color }};"></i>
+                                {{ topic.quiz_count | default(0) }} quiz
+                            </span>
+                        </div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);">
+                            {% if session.get('user_id') %}
+                            <span style="color:var(--accent-green);">
+                                <i class="fas fa-check-circle"></i>
+                                {{ topic.learned_count | default(0) }}/{{ topic.word_count | default(0) }}
+                            </span>
+                            {% else %}
+                            <i class="fas fa-arrow-right" style="color:{{ topic.color }};"></i>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        {% else %}
+            <!-- Demo topics -->
+            {% set demo_topics = [
+                (1, 'fas fa-code', 'Programming', 'Lập Trình', 'Thuật toán, cấu trúc dữ liệu, OOP và các khái niệm lập trình cốt lõi', '#6C63FF', 45, 15),
+                (2, 'fas fa-database', 'Database', 'Cơ Sở Dữ Liệu', 'SQL, NoSQL, thiết kế schema và quản lý dữ liệu', '#3ECFCF', 30, 10),
+                (3, 'fas fa-network-wired', 'Networking', 'Mạng Máy Tính', 'TCP/IP, giao thức, định tuyến và bảo mật mạng', '#FF6B6B', 35, 12),
+                (4, 'fas fa-globe', 'Web Development', 'Phát Triển Web', 'HTML, CSS, JavaScript, API và kiến trúc web hiện đại', '#FFB347', 40, 14),
+                (5, 'fas fa-brain', 'Artificial Intelligence', 'Trí Tuệ Nhân Tạo', 'Machine learning, deep learning, neural networks và AI', '#A8E063', 38, 13),
+                (6, 'fas fa-shield-alt', 'Cybersecurity', 'An Ninh Mạng', 'Mã hóa, xác thực, mối đe dọa và chống tấn công', '#F64F59', 28, 9),
+                (7, 'fas fa-server', 'Operating System', 'Hệ Điều Hành', 'Tiến trình, quản lý bộ nhớ, hệ thống tập tin', '#43B89C', 32, 11),
+                (8, 'fas fa-sitemap', 'Data Structure', 'Cấu Trúc Dữ Liệu', 'Mảng, cây, đồ thị, hash table và thuật toán sắp xếp', '#C850C0', 36, 12),
+                (9, 'fas fa-cloud', 'Cloud Computing', 'Điện Toán Đám Mây', 'AWS, Azure, GCP, microservices và DevOps', '#4BC0C8', 25, 8),
+                (10, 'fas fa-cogs', 'Software Engineering', 'Kỹ Thuật Phần Mềm', 'SDLC, design patterns, agile và kiểm thử phần mềm', '#F7971E', 30, 10)
+            ] %}
+            {% for id, icon, name, name_vi, desc, color, words, quizzes in demo_topics %}
+            <div class="col-md-6 col-lg-4 topic-item" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 50 }}">
+                <a href="{{ url_for('topic_detail', topic_id=id) }}" class="topic-card h-100" style="--topic-color:{{ color }};">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="topic-icon flex-shrink-0" style="background:{{ color }}22;color:{{ color }};">
+                            <i class="{{ icon }}"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h5 style="font-weight:700;margin-bottom:0.2rem;">{{ name }}</h5>
+                            <div style="color:var(--text-muted);font-size:0.78rem;margin-bottom:0.4rem;">{{ name_vi }}</div>
+                            <p style="color:var(--text-secondary);font-size:0.8rem;line-height:1.5;margin-bottom:0;
+                                display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+                                {{ desc }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mt-2 pt-2" style="border-top:1px solid var(--border-light);">
+                        <div class="topic-stats">
+                            <span class="topic-stat"><i class="fas fa-book-open" style="color:{{ color }};"></i> {{ words }} từ</span>
+                            <span class="topic-stat"><i class="fas fa-question-circle" style="color:{{ color }};"></i> {{ quizzes }} quiz</span>
+                        </div>
+                        <i class="fas fa-arrow-right" style="color:{{ color }};font-size:0.85rem;"></i>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Empty Search State -->
+    <div id="searchEmpty" style="display:none;" class="empty-state py-5">
+        <i class="fas fa-search empty-state-icon"></i>
+        <h4>Không tìm thấy chủ đề</h4>
+        <p>Thử tìm kiếm với từ khóa khác</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Search functionality
+document.getElementById('topicSearch').addEventListener('input', function() {
+    const query = this.value.toLowerCase().trim();
+    const items = document.querySelectorAll('.topic-item');
+    let visible = 0;
+
+    items.forEach(item => {
+        const text = item.textContent.toLowerCase();
+        if (text.includes(query) || query === '') {
+            item.style.display = '';
+            visible++;
+        } else {
+            item.style.display = 'none';
+        }
+    });
+
+    document.getElementById('searchEmpty').style.display = visible === 0 ? 'block' : 'none';
+});
+</script>
+{% endblock %}

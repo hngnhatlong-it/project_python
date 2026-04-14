@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{% block meta_description %}IT-Vocab - Website học từ vựng tiếng Anh chuyên ngành Công nghệ Thông tin{% endblock %}">
+    <title>{% block title %}IT-Vocab | Học Từ Vựng IT{% endblock %}</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- AOS Animation -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="dark-theme">
+
+    <!-- ===== NAVIGATION ===== -->
+    <nav class="navbar navbar-expand-lg fixed-top glass-nav" id="mainNav">
+        <div class="container">
+            <!-- Logo -->
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <div class="brand-logo">
+                    <div class="brand-icon">
+                        <i class="fas fa-microchip"></i>
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-name">IT<span class="accent">Vocab</span></span>
+                        <span class="brand-tagline">Learn IT English</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                <span class="toggler-icon"></span>
+                <span class="toggler-icon"></span>
+                <span class="toggler-icon"></span>
+            </button>
+
+            <!-- Nav Links -->
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav mx-auto gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+                            <i class="fas fa-home"></i> Trang Chủ
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'topics' in request.endpoint %}active{% endif %}" href="{{ url_for('topics_list') }}">
+                            <i class="fas fa-layer-group"></i> Chủ Đề
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'flashcard' in request.endpoint %}active{% endif %}" href="{{ url_for('flashcard_home') }}">
+                            <i class="fas fa-clone"></i> Flashcard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'quiz' in request.endpoint %}active{% endif %}" href="{{ url_for('quiz_home') }}">
+                            <i class="fas fa-brain"></i> Quiz
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'grammar' in request.endpoint %}active{% endif %}" href="{{ url_for('grammar') }}">
+                            <i class="fas fa-spell-check"></i> Ngữ Pháp
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- Right side -->
+                <div class="navbar-actions d-flex align-items-center gap-3">
+                    {% if session.get('user_id') %}
+                        <!-- Streak Badge -->
+                        <div class="streak-badge" title="Chuỗi ngày học">
+                            <i class="fas fa-fire"></i>
+                            <span id="navStreak">{{ session.get('streak', 0) }}</span>
+                        </div>
+
+                        <!-- Notifications -->
+                        <div class="dropdown">
+                            <button class="btn btn-icon" id="notifBtn" data-bs-toggle="dropdown">
+                                <i class="fas fa-bell"></i>
+                                <span class="notif-dot"></span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end glass-dropdown" id="notifDropdown">
+                                <div class="dropdown-header">
+                                    <strong>Thông báo</strong>
+                                </div>
+                                <div class="notif-list">
+                                    <div class="notif-item">
+                                        <i class="fas fa-star text-warning"></i>
+                                        <div>
+                                            <p>Chúc mừng! Bạn đã học được 10 từ hôm nay!</p>
+                                            <small>Vừa xong</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- User Menu -->
+                        <div class="dropdown">
+                            <button class="btn btn-user dropdown-toggle" data-bs-toggle="dropdown" id="userMenuBtn">
+                                <div class="user-avatar-sm">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <span class="d-none d-md-inline">{{ session.get('username', 'User') }}</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end glass-dropdown" id="userDropdown">
+                                <li><a class="dropdown-item" href="{{ url_for('dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('statistics') }}"><i class="fas fa-chart-line"></i> Thống Kê</a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('profile') }}"><i class="fas fa-user-circle"></i> Hồ Sơ</a></li>
+                                {% if session.get('role') == 'admin' %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-warning" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-shield-alt"></i> Admin Panel</a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Đăng Xuất</a></li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-nav">
+                            <i class="fas fa-sign-in-alt"></i> Đăng Nhập
+                        </a>
+                        <a href="{{ url_for('register') }}" class="btn btn-primary btn-nav btn-glow">
+                            <i class="fas fa-user-plus"></i> Đăng Ký
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== FLASH MESSAGES ===== -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container" id="flashContainer">
+                {% for category, message in messages %}
+                    <div class="flash-alert flash-{{ category }} show" role="alert" id="flash-{{ loop.index }}">
+                        <div class="flash-icon">
+                            {% if category == 'success' %}<i class="fas fa-check-circle"></i>
+                            {% elif category == 'danger' or category == 'error' %}<i class="fas fa-times-circle"></i>
+                            {% elif category == 'warning' %}<i class="fas fa-exclamation-triangle"></i>
+                            {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+                        </div>
+                        <span>{{ message }}</span>
+                        <button class="flash-close" onclick="this.parentElement.remove()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main id="mainContent">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="site-footer">
+        <div class="footer-glow"></div>
+        <div class="container">
+            <div class="row gy-4">
+                <div class="col-lg-4">
+                    <div class="footer-brand">
+                        <div class="brand-icon">
+                            <i class="fas fa-microchip"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-1">IT<span class="accent">Vocab</span></h3>
+                            <p class="text-muted mb-0">Học từ vựng IT thú vị hơn mỗi ngày</p>
+                        </div>
+                    </div>
+                    <p class="footer-desc mt-3">
+                        Nền tảng học từ vựng tiếng Anh chuyên ngành Công nghệ Thông tin,
+                        giúp sinh viên CNTT nâng cao vốn từ và tự tin trong môi trường làm việc quốc tế.
+                    </p>
+                    <div class="footer-social">
+                        <a href="#" class="social-btn"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-btn"><i class="fab fa-youtube"></i></a>
+                        <a href="#" class="social-btn"><i class="fab fa-github"></i></a>
+                        <a href="#" class="social-btn"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+
+                <div class="col-lg-2 col-md-4">
+                    <h6 class="footer-heading">Học Tập</h6>
+                    <ul class="footer-links">
+                        <li><a href="{{ url_for('topics_list') }}">Chủ Đề</a></li>
+                        <li><a href="{{ url_for('flashcard_home') }}">Flashcard</a></li>
+                        <li><a href="{{ url_for('quiz_home') }}">Quiz</a></li>
+                        <li><a href="{{ url_for('grammar') }}">Ngữ Pháp</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-2 col-md-4">
+                    <h6 class="footer-heading">Tài Khoản</h6>
+                    <ul class="footer-links">
+                        <li><a href="{{ url_for('register') }}">Đăng Ký</a></li>
+                        <li><a href="{{ url_for('login') }}">Đăng Nhập</a></li>
+                        <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                        <li><a href="{{ url_for('statistics') }}">Thống Kê</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-4 col-md-4">
+                    <h6 class="footer-heading">Chủ Đề Nổi Bật</h6>
+                    <div class="footer-tags">
+                        <a href="#" class="footer-tag">Programming</a>
+                        <a href="#" class="footer-tag">Database</a>
+                        <a href="#" class="footer-tag">AI & ML</a>
+                        <a href="#" class="footer-tag">Networking</a>
+                        <a href="#" class="footer-tag">Web Dev</a>
+                        <a href="#" class="footer-tag">Security</a>
+                        <a href="#" class="footer-tag">Cloud</a>
+                        <a href="#" class="footer-tag">OS</a>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="footer-divider">
+
+            <div class="footer-bottom">
+                <p>&copy; 2025 IT-Vocab. Được phát triển bởi sinh viên CNTT.</p>
+                <div class="footer-bottom-links">
+                    <a href="#">Điều khoản</a>
+                    <a href="#">Bảo mật</a>
+                    <a href="#">Liên hệ</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scroll to Top Button -->
+    <button class="scroll-top-btn" id="scrollTopBtn" title="Lên đầu trang">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- AOS -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

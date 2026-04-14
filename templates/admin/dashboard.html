@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | IT-Vocab{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div class="col-lg-2 d-none d-lg-block">
+            <nav class="admin-sidebar">
+                <div class="px-3 mb-3">
+                    <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);font-weight:700;">Admin Panel</div>
+                </div>
+                <a href="{{ url_for('admin_dashboard') }}" class="admin-nav-link active">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <a href="{{ url_for('admin_users') }}" class="admin-nav-link">
+                    <i class="fas fa-users"></i> Người Dùng
+                </a>
+                <a href="{{ url_for('admin_vocabulary') }}" class="admin-nav-link">
+                    <i class="fas fa-book"></i> Từ Vựng
+                </a>
+                <a href="{{ url_for('admin_topics') }}" class="admin-nav-link">
+                    <i class="fas fa-layer-group"></i> Chủ Đề
+                </a>
+                <a href="{{ url_for('admin_quiz') }}" class="admin-nav-link">
+                    <i class="fas fa-question-circle"></i> Quiz
+                </a>
+                <div class="px-3 mt-3 mb-2">
+                    <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);font-weight:700;">Khác</div>
+                </div>
+                <a href="{{ url_for('index') }}" class="admin-nav-link">
+                    <i class="fas fa-home"></i> Về Trang Chủ
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-10">
+            <div class="px-4">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <h1 style="font-size:1.5rem;font-weight:800;margin:0;">
+                        <i class="fas fa-shield-alt" style="color:var(--primary);"></i> Admin Dashboard
+                    </h1>
+                    <div class="chip primary">{{ session.username }}</div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="row g-3 mb-4">
+                    {% for label, value, icon, color in [
+                        ('Tổng Người Dùng', total_users, 'fas fa-users', '#6C63FF'),
+                        ('Tổng Từ Vựng', total_words, 'fas fa-book', '#3ECFCF'),
+                        ('Tổng Chủ Đề', total_topics, 'fas fa-layer-group', '#FFB347'),
+                        ('Tổng Câu Quiz', total_quizzes, 'fas fa-question-circle', '#A8E063'),
+                    ] %}
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div style="width:44px;height:44px;background:{{ color }}22;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:0.75rem;">
+                                <i class="{{ icon }}" style="color:{{ color }};font-size:1.1rem;"></i>
+                            </div>
+                            <div class="stat-number" style="font-size:2rem;">{{ value }}</div>
+                            <div class="stat-label">{{ label }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Recent Users Table -->
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <h5 class="chart-card-title">
+                            <i class="fas fa-users" style="color:var(--primary);"></i> Người Dùng Gần Đây
+                        </h5>
+                        <a href="{{ url_for('admin_users') }}" style="font-size:0.85rem;color:var(--primary);text-decoration:none;">Xem tất cả</a>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th><th>Tên</th><th>Email</th><th>Vai Trò</th><th>Thao Tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for username, user in [('admin', {'id':1,'full_name':'Administrator','email':'admin@itvocab.edu.vn','role':'admin'}), ('demo', {'id':2,'full_name':'Nguyễn Văn Demo','email':'demo@student.edu.vn','role':'user'})] %}
+                                <tr>
+                                    <td>#{{ user.id }}</td>
+                                    <td><strong style="color:var(--text-primary);">{{ user.full_name }}</strong></td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        <span class="chip {{ 'cyan' if user.role == 'admin' else 'primary' }}" style="font-size:0.7rem;">
+                                            {{ user.role }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            <button class="btn-action" style="font-size:0.75rem;" title="Sửa"><i class="fas fa-edit"></i></button>
+                                            <button class="btn-action" style="font-size:0.75rem;color:var(--accent);" title="Xóa"><i class="fas fa-trash"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

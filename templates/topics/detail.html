@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}{{ topic.name if topic else 'Chủ Đề' }} | IT-Vocab{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb" style="background:none;padding:0;font-size:0.85rem;">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}" style="color:var(--text-muted);text-decoration:none;">Trang Chủ</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('topics_list') }}" style="color:var(--text-muted);text-decoration:none;">Chủ Đề</a></li>
+            <li class="breadcrumb-item active" style="color:var(--text-secondary);">{{ topic.name if topic else 'Lập Trình' }}</li>
+        </ol>
+    </nav>
+
+    <!-- Topic Header -->
+    {% set topic_color = topic.color if topic else '#6C63FF' %}
+    {% set topic_icon = topic.icon if topic else 'fas fa-code' %}
+    <div class="premium-card p-4 mb-4" style="background:linear-gradient(135deg,{{ topic_color }}15 0%,var(--bg-card) 60%);" data-aos="fade-up">
+        <div class="row align-items-center gy-3">
+            <div class="col-md-8">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="topic-icon" style="background:{{ topic_color }}22;color:{{ topic_color }};width:64px;height:64px;font-size:1.75rem;">
+                        <i class="{{ topic_icon }}"></i>
+                    </div>
+                    <div>
+                        <h1 style="font-size:1.75rem;font-weight:900;margin-bottom:0.25rem;">{{ topic.name if topic else 'Programming' }}</h1>
+                        <div style="color:var(--text-muted);font-size:0.875rem;">{{ topic.name_vi if topic else 'Lập Trình' }}</div>
+                    </div>
+                </div>
+                <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.7;margin-bottom:0;">
+                    {{ topic.description_vi if topic else 'Học từ vựng về thuật toán, OOP, và các khái niệm lập trình cốt lõi' }}
+                </p>
+            </div>
+            <div class="col-md-4">
+                <!-- Progress for logged-in users -->
+                {% if session.get('user_id') %}
+                <div class="text-md-end">
+                    <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">Tiến Độ Học</div>
+                    <div style="font-size:2rem;font-weight:900;color:{{ topic_color }};">
+                        {{ learned_count | default(0) }}<span style="font-size:1rem;color:var(--text-muted);">/{{ total_words | default(0) }}</span>
+                    </div>
+                    <div class="progress-custom mt-2" style="height:8px;">
+                        <div class="progress-bar" style="width:{{ (learned_count|default(0) / total_words|default(1) * 100)|round(1) }}%;background:{{ topic_color }};"></div>
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">
+                        {{ ((learned_count|default(0) / total_words|default(1)) * 100)|round(0)|int }}% hoàn thành
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div style="background:{{ topic_color }}15;border:1px solid {{ topic_color }}33;border-radius:12px;padding:1rem;text-align:center;">
+                                <div style="font-size:1.5rem;font-weight:800;color:{{ topic_color }};">{{ total_words | default(45) }}</div>
+                                <div style="font-size:0.7rem;color:var(--text-muted);">Từ Vựng</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div style="background:{{ topic_color }}15;border:1px solid {{ topic_color }}33;border-radius:12px;padding:1rem;text-align:center;">
+                                <div style="font-size:1.5rem;font-weight:800;color:{{ topic_color }};">{{ quiz_count | default(15) }}</div>
+                                <div style="font-size:0.7rem;color:var(--text-muted);">Câu Quiz</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="d-flex flex-wrap gap-2 mb-4" data-aos="fade-up" data-aos-delay="100">
+        <a href="{{ url_for('flashcard_topic', topic_id=topic.id if topic else 1) }}"
+           class="btn btn-primary btn-lg-custom" id="startFlashcardBtn">
+            <i class="fas fa-clone"></i> Học Flashcard
+        </a>
+        <a href="{{ url_for('quiz_topic', topic_id=topic.id if topic else 1) }}"
+           class="btn btn-outline-primary btn-lg-custom" id="startQuizBtn">
+            <i class="fas fa-brain"></i> Làm Quiz
+        </a>
+        <a href="{{ url_for('vocabulary_list', topic_id=topic.id if topic else 1) }}"
+           class="btn btn-secondary-custom btn-lg-custom" id="viewVocabBtn">
+            <i class="fas fa-list"></i> Danh Sách Từ
+        </a>
+    </div>
+
+    <!-- Vocabulary Preview Grid -->
+    <div class="row g-3" data-aos="fade-up" data-aos-delay="150">
+        <div class="col-12">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 style="font-weight:700;margin:0;">
+                    <i class="fas fa-book-open" style="color:{{ topic_color }};"></i>
+                    Từ Vựng Trong Chủ Đề
+                </h5>
+                <a href="{{ url_for('vocabulary_list', topic_id=topic.id if topic else 1) }}"
+                   style="font-size:0.85rem;color:var(--primary);text-decoration:none;">
+                    Xem tất cả <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+
+        {% if vocabulary %}
+            {% for word in vocabulary[:6] %}
+            <div class="col-md-6">
+                <div class="vocab-item" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 50 }}">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="vocab-word">{{ word.word }}</span>
+                                <span style="font-family:'Fira Code';color:var(--secondary);font-size:0.75rem;">{{ word.pronunciation }}</span>
+                                <span class="badge-difficulty badge-{{ word.difficulty }}">{{ word.difficulty }}</span>
+                            </div>
+                            <div class="vocab-meaning">{{ word.meaning_vi }}</div>
+                        </div>
+                        <div class="vocab-actions ms-2">
+                            <button class="btn-action audio" onclick="speakWord('{{ word.word }}')" title="Phát âm">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                            <button class="btn-action bookmark {{ 'active' if word.is_difficult else '' }}"
+                                    onclick="toggleDifficult({{ word.id }}, this)" title="Đánh dấu khó">
+                                <i class="fas fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <!-- Demo words -->
+            {% set demo_words = [
+                ('Algorithm', '/ˈæl.ɡə.rɪ.ðəm/', 'noun', 'Thuật toán', 'easy'),
+                ('Variable', '/ˈveər.i.ə.bəl/', 'noun', 'Biến', 'easy'),
+                ('Function', '/ˈfʌŋk.ʃən/', 'noun', 'Hàm', 'easy'),
+                ('Recursion', '/rɪˈkɜː.ʒən/', 'noun', 'Đệ quy', 'medium'),
+                ('Encapsulation', '/ɪnˌkæp.sjʊˈleɪ.ʃən/', 'noun', 'Đóng gói', 'hard'),
+                ('Polymorphism', '/ˌpɒl.iˈmɔː.fɪ.zəm/', 'noun', 'Đa hình', 'hard'),
+            ] %}
+            {% for word, pron, type, meaning, diff in demo_words %}
+            <div class="col-md-6">
+                <div class="vocab-item">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                <span class="vocab-word">{{ word }}</span>
+                                <span style="font-family:'Fira Code';color:var(--secondary);font-size:0.75rem;">{{ pron }}</span>
+                                <span class="badge-difficulty badge-{{ diff }}">{{ diff }}</span>
+                            </div>
+                            <div class="vocab-meaning">{{ meaning }}</div>
+                        </div>
+                        <div class="vocab-actions ms-2">
+                            <button class="btn-action audio" onclick="speakWord('{{ word }}')" title="Phát âm">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                            <button class="btn-action bookmark" title="Đánh dấu khó">
+                                <i class="fas fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function toggleDifficult(vocabId, btn) {
+    btn.classList.toggle('active');
+    try {
+        await API.post('/api/vocabulary/difficult', { vocabulary_id: vocabId });
+        showToast(btn.classList.contains('active') ? '🔖 Đã thêm vào từ khó' : '✓ Đã bỏ đánh dấu', 'info', 1500);
+    } catch(e) {}
+}
+</script>
+{% endblock %}
